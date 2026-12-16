@@ -1,38 +1,79 @@
 import type { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { AppModule } from '../src/app.module';
-import { configureApp } from '../src/configure-app';
+import { DatabaseService, type DatabaseReadiness } from '../src/database/database.service';
+import { createTestApp } from './utils/create-test-app';
 
-// Boots the real application. PostgreSQL does not need to be running:
-// the health endpoint answers either way and reports the database state.
-describe('GET /api/health (e2e)', () => {
-  let app: INestApplication;
+describe('Health endpoints (e2e)', () => {
+  describe('with the real database service', () => {
+    let app: INestApplication;
 
-  beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
-    app = moduleRef.createNestApplication({ logger: false });
-    configureApp(app);
-    await app.init();
+    beforeAll(async () => {
+      app = await createTestApp();
+    });
+    afterAll(async () => {
+      await app?.close();
+    });
+
+    // Passes whether or not PostgreSQL is running.
+    it('GET /api/health returns 200 with service status', async () => {
+      const response = await request(app.getHttpServer()).get('/api/health').expect(200);
+      expect(response.body).toMatchObject({ status: 'ok', service: 'phlexcity-api' });
+      expect(['up', 'down']).toContain(response.body.database);
+    });
+
+    it('allows the frontend origin via CORS and exposes the request id', async () => {
+      const response = await request(app.getHttpServer())
+        .get('/api/health')
+        .set('Origin', 'http://localhost:5173')
+        .expect(200);
+      expect(response.headers['access-control-allow-origin']).toBe('http://localhost:5173');
+      expect(response.headers['access-control-expose-headers']).toMatch(/x-request-id/i);
+    });
+
+    it('echoes a well-formed X-Request-Id and generates one otherwise', async () => {
+      const echoed = await request(app.getHttpServer())
+        .get('/api/health')
+        .set('X-Request-Id', 'abc-123');
+      expect(echoed.headers['x-request-id']).toBe('abc-123');
+
+      const generated = await request(app.getHttpServer())
+        .get('/api/health')
+        .set('X-Request-Id', 'not valid!');
+      expect(generated.headers['x-request-id']).toMatch(/^[0-9a-f-]{36}$/);
+    });
   });
 
-  afterAll(async () => {
-    await app?.close();
-  });
+  describe('readiness', () => {
+    const readinessWith = async (checks: DatabaseReadiness) =>
+      createTestApp({
+        override: (builder) =>
+          builder.overrideProvider(DatabaseService).useValue({
+            status: async () => checks.database.status,
+            readiness: async () => checks,
+          }),
+      });
 
-  it('returns 200 with service status', async () => {
-    const response = await request(app.getHttpServer()).get('/api/health').expect(200);
+    it('GET /api/health/ready returns 200 when the database is ready', async () => {
+      const app = await readinessWith({
+        database: { status: 'up', latencyMs: 2 },
+        migrations: { status: 'up', pending: [] },
+      });
+      const response = await request(app.getHttpServer()).get('/api/health/ready').expect(200);
+      expect(response.body).toMatchObject({
+        status: 'ready',
+        checks: { database: { status: 'up' } },
+      });
+      await app.close();
+    });
 
-    expect(response.body).toMatchObject({ status: 'ok', service: 'phlexcity-api' });
-    expect(['up', 'down']).toContain(response.body.database);
-  });
-
-  it('allows the frontend origin via CORS', async () => {
-    const response = await request(app.getHttpServer())
-      .get('/api/health')
-      .set('Origin', 'http://localhost:5173')
-      .expect(200);
-
-    expect(response.headers['access-control-allow-origin']).toBe('http://localhost:5173');
+    it('GET /api/health/ready returns 503 when the database is down', async () => {
+      const app = await readinessWith({
+        database: { status: 'down', error: 'connect ECONNREFUSED' },
+        migrations: { status: 'unknown', pending: [] },
+      });
+      const response = await request(app.getHttpServer()).get('/api/health/ready').expect(503);
+      expect(response.body).toMatchObject({ status: 'not_ready' });
+      await app.close();
+    });
   });
 });

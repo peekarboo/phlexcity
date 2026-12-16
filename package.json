@@ -19,6 +19,7 @@
     "build": "npm run build --workspaces",
     "start": "npm run start -w @phlexcity/api",
     "test": "npm run test --workspaces",
+    "test:e2e": "npm run test:e2e -w @phlexcity/web",
     "typecheck": "npm run typecheck --workspaces",
     "lint": "eslint .",
     "format": "prettier --write .",
@@ -27,7 +28,12 @@
     "db:init": "node scripts/local-db.mjs init",
     "db:start": "node scripts/local-db.mjs start",
     "db:stop": "node scripts/local-db.mjs stop",
-    "db:status": "node scripts/local-db.mjs status"
+    "db:status": "node scripts/local-db.mjs status",
+    "db:migrate": "npm run migration:run -w @phlexcity/api",
+    "db:migrate:revert": "npm run migration:revert -w @phlexcity/api",
+    "db:migrate:status": "npm run migration:show -w @phlexcity/api",
+    "db:migration:create": "npm run migration:create -w @phlexcity/api --",
+    "db:migration:generate": "npm run migration:generate -w @phlexcity/api --"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

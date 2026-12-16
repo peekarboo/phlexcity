@@ -1,0 +1,135 @@
+@import 'tailwindcss';
+
+/*
+ * Phlexcity design tokens. Tailwind generates utilities from these
+ * (bg-ink-900, text-brand-300, font-display, shadow-glow, ...).
+ * Dark-only for now; every text/background pair used in components meets WCAG AA.
+ */
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Space Grotesk Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+
+  /* Neutrals: a violet-tinted night palette */
+  --color-ink-50: #f5f3ff;
+  --color-ink-100: #ece9f7;
+  --color-ink-200: #d4d0e6;
+  --color-ink-300: #b4afcb;
+  --color-ink-400: #8f89ad;
+  --color-ink-500: #6b6590;
+  --color-ink-600: #423b66;
+  --color-ink-700: #2b2547;
+  --color-ink-800: #1c1733;
+  --color-ink-850: #151129;
+  --color-ink-900: #100d1f;
+  --color-ink-950: #0a0814;
+
+  /* Brand: electric violet */
+  --color-brand-200: #ddd6fe;
+  --color-brand-300: #c4b5fd;
+  --color-brand-400: #a78bfa;
+  --color-brand-500: #8b5cf6;
+  --color-brand-600: #7c3aed;
+  --color-brand-700: #6d28d9;
+
+  /* Accents: neon flare (pink) and glow (cyan) */
+  --color-flare-300: #f9a8d4;
+  --color-flare-400: #f472b6;
+  --color-flare-500: #ec4899;
+  --color-glow-300: #67e8f9;
+  --color-glow-400: #22d3ee;
+
+  /* Feedback */
+  --color-success-400: #34d399;
+  --color-warning-400: #fbbf24;
+  --color-danger-400: #f87171;
+  --color-danger-500: #ef4444;
+
+  --radius-card: 1.25rem;
+  --shadow-glow: 0 0 0 1px rgb(139 92 246 / 0.35), 0 12px 40px -12px rgb(139 92 246 / 0.55);
+  --shadow-card: 0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 20px 40px -24px rgb(0 0 0 / 0.8);
+
+  --animate-fade-in: fade-in 160ms ease-out;
+  --animate-slide-in: slide-in 200ms ease-out;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes slide-in {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html {
+    @apply bg-ink-950 text-ink-100 antialiased;
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply min-h-dvh;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    @apply tracking-tight text-white;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-400;
+  }
+
+  ::selection {
+    @apply bg-brand-500/40 text-white;
+  }
+
+  dialog::backdrop {
+    @apply bg-ink-950/75 backdrop-blur-sm;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 1ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 1ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@utility text-gradient {
+  background-image: linear-gradient(
+    100deg,
+    var(--color-brand-300),
+    var(--color-flare-300) 55%,
+    var(--color-glow-300)
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@utility bg-city-grid {
+  background-image:
+    linear-gradient(rgb(139 92 246 / 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(139 92 246 / 0.07) 1px, transparent 1px);
+  background-size: 32px 32px;
+}

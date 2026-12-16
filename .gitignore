@@ -28,3 +28,4 @@ npm-debug.log*
 # Playwright / test artefacts
 test-results/
 playwright-report/
+apps/web/blob-report/
